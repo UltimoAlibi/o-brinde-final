@@ -61,7 +61,8 @@ nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 8
   font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.08em;padding:7px 11px;border-radius:6px}
 figure{margin:0}
 /* entry + progress */
-.entry{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-top:18px}
+.entry{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-top:18px;scroll-margin-top:84px}
+#detail{scroll-margin-top:84px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
 .panel h2{margin:0 0 6px;font-size:1.45rem}
 .panel p{color:var(--muted);margin:0 0 14px;font-size:.96rem}
@@ -222,6 +223,7 @@ figure{margin:0}
 footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:.9rem;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
 .view{display:none}.view.active{display:block}
 @media (max-width:820px){
+  .entry,#detail{scroll-margin-top:118px}
   .hero{grid-template-columns:1fr}
   .hero-img{min-height:320px;order:-1}
   .hero-txt{padding:26px 22px}
@@ -277,7 +279,7 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:v
     </figure>
   </div>
 
-  <div class="entry">
+  <div class="entry" id="entrada">
     <div class="panel">
       <h2>Entrar com o código do kit</h2>
       <p>O código vem impresso na caixa dos envelopes. Cada QR Code das peças abre o dia correspondente aqui no arquivo.</p>
@@ -736,7 +738,8 @@ var state={
   marks:{}, notes:{},      // arquivo do detetive
   accuse:{who:null,mean:null,motive:null},
   accuseTries:0, solved:false,
-  selectedDay:null, tlFilter:"all"
+  selectedDay:null, tlFilter:"all",
+  pendingDay:null          // dia do QR Code (#dia-X) aguardando o código do kit
 };
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
@@ -749,10 +752,13 @@ function accuseUnlocked(){return state.done[24]||isOpen(25)}
 document.querySelectorAll(".tab").forEach(function(tab){
   tab.addEventListener("click",function(){showView(tab.dataset.view)});
 });
-function showView(name){
+function showView(name,keepScroll){
   document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected",t.dataset.view===name?"true":"false")});
   document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name)});
-  window.scrollTo(0,0);
+  if(!keepScroll)window.scrollTo(0,0);
+}
+function scrollBehavior(){
+  return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
 }
 
 /* ================= ENTRADA / PROGRESSO ================= */
@@ -762,10 +768,17 @@ $("#code-form").addEventListener("submit",function(e){
   var msg=$("#entry-msg");
   if(code.length<4){msg.textContent="Confira o código impresso na caixa do kit e tente de novo.";msg.className="entry-msg";return}
   state.entered=true;
-  msg.textContent="Arquivo aberto. Boa investigação, detetive — o Dia 1 está liberado abaixo.";
   msg.className="entry-msg ok";
   renderAll();
-  document.querySelector(".week").scrollIntoView({behavior:"smooth"});
+  if(state.pendingDay){
+    var target=state.pendingDay;
+    state.pendingDay=null;
+    msg.textContent="Arquivo aberto. Levando você ao Dia "+target+", o envelope do QR Code.";
+    selectDay(target,true);
+  }else{
+    msg.textContent="Arquivo aberto. Boa investigação, detetive — o Dia 1 está liberado abaixo.";
+    document.querySelector(".week").scrollIntoView({behavior:scrollBehavior()});
+  }
 });
 function renderProgress(){
   var done=doneCount();
@@ -807,21 +820,57 @@ function renderWeeks(){
   });
   $("#weeks").innerHTML=html;
   document.querySelectorAll(".day").forEach(function(b){
-    b.addEventListener("click",function(){selectDay(parseInt(b.dataset.day,10),true)});
+    b.addEventListener("click",function(){
+      state.pendingDay=null;
+      selectDay(parseInt(b.dataset.day,10),true,true);
+    });
   });
 }
-function selectDay(n,scroll){
+function selectDay(n,scroll,updateHash){
   state.selectedDay=n;
+  if(updateHash&&dayFromHash()!==n&&window.history&&history.replaceState){
+    history.replaceState(null,"","#dia-"+n);
+  }
   renderWeeks();renderDetail();
-  if(scroll)$("#detail").scrollIntoView({behavior:"smooth",block:"start"});
+  if(scroll)$("#detail").scrollIntoView({behavior:scrollBehavior(),block:"start"});
 }
+
+/* ================= QR CODE (#dia-X) ================= */
+function dayFromHash(){
+  var m=/^#dia-(\d{1,2})$/i.exec(window.location.hash||"");
+  if(!m)return null;
+  var n=parseInt(m[1],10);
+  return (n>=1&&n<=25)?n:null;
+}
+function goToDayFromHash(instant){
+  var n=dayFromHash();
+  if(!n)return false;
+  showView("caso",true);
+  if(!state.entered){
+    /* primeiro o código do kit; o envelope do QR abre logo depois de entrar */
+    state.pendingDay=n;
+    state.selectedDay=null;
+    renderWeeks();renderDetail();
+    var msg=$("#entry-msg");
+    msg.textContent="QR Code do Dia "+n+" lido. Entre com o código do kit para abrir esse envelope.";
+    msg.className="entry-msg";
+    $("#entrada").scrollIntoView({behavior:instant?"auto":scrollBehavior(),block:"start"});
+    var input=$("#code-input");
+    if(input&&input.focus)input.focus({preventScroll:true});
+    return true;
+  }
+  state.pendingDay=null;
+  selectDay(n,true);
+  return true;
+}
+window.addEventListener("hashchange",function(){goToDayFromHash(false)});
 function renderDetail(){
   var box=$("#detail"),n=state.selectedDay;
   if(!n){box.innerHTML="";return}
   var d=dayByN(n);
   if(!isOpen(n)){
     box.innerHTML='<div class="detail"><div class="locked-note"><span class="serif">Envelope do Dia '+n+' ainda lacrado</span>'
-      +'Este envelope ainda não foi aberto. Resolva a pergunta do Dia '+(n-1)+' para destravar o próximo — um dia de cada vez, como manda o lacre.</div></div>';
+      +'Este envelope abre na ordem do jogo. Resolva as perguntas dos dias anteriores para chegar até ele — um dia de cada vez, como manda o lacre.</div></div>';
     return;
   }
   var qrHtml=d.qr.join("");
@@ -880,7 +929,7 @@ function renderDetail(){
     state.hintsShown[n]=(state.hintsShown[n]||0)+1;renderDetail();
   });
   var nd=$("#next-day");
-  if(nd)nd.addEventListener("click",function(){selectDay(n+1,true)});
+  if(nd)nd.addEventListener("click",function(){selectDay(n+1,true,true)});
   var ga=$("#go-accuse");
   if(ga)ga.addEventListener("click",function(){showView("acusacao")});
 }
@@ -1112,7 +1161,7 @@ function renderAll(){
   renderProgress();renderWeeks();renderSuspects();renderPlaces();renderMeans();renderTimeline();renderAccuse();
 }
 renderAll();
-selectDay(1,false);
+if(!goToDayFromHash(true))selectDay(1,false);
 </script>
 </body>
 </html>
