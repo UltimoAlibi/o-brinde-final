@@ -77,6 +77,7 @@ figure{margin:0}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .entry-msg{margin-top:12px;font-size:.93rem;min-height:1.4em}
 .entry-msg.ok{color:var(--ok);font-weight:600}
+.entry-msg.err{color:var(--bad);font-weight:600}
 .test-link{background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px 2px;font-size:.9rem}
 .progress-num{font-family:"Libre Caslon Text",serif;font-size:2.6rem;line-height:1;color:var(--cobalt)}
 .progress-num small{font-size:1.1rem;color:var(--muted)}
@@ -125,14 +126,31 @@ figure{margin:0}
 .frame{border:1.5px solid var(--ink);border-radius:10px;padding:16px;background:var(--paper);margin:12px 0}
 .frame .rec{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--bad);font-weight:600;letter-spacing:.1em}
 .frame .ts{font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:600;color:var(--cobalt)}
-.qr video{display:block;width:100%;aspect-ratio:16/9;background:#000;border:1.5px solid var(--ink);border-radius:10px;margin:8px 0 12px}
+.qr .video-box{position:relative;margin:8px 0 6px;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;
+  background:radial-gradient(ellipse 90% 90% at 50% 35%,#2a3f7d 0%,#101a38 62%,#0a1024 100%)}
+.qr video{display:block;width:100%;aspect-ratio:16/9;background:transparent;object-fit:contain}
+.video-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;
+  border:2px solid rgba(243,237,221,.9);background:rgba(10,16,38,.72);color:#f3eddd;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;font-size:1.7rem;line-height:1;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.video-play small{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.video-play:hover,.video-play:focus-visible{background:var(--wine);outline:3px solid var(--gold);outline-offset:2px}
+.video-box.playing .video-play{display:none}
+.qr .video-fallback{margin:0 0 12px;font-size:.9rem;color:var(--muted)}
+.video-open{font-weight:700;color:var(--cobalt)}
+.video-error{display:none;color:var(--bad);font-weight:600}
+.video-error.show{display:inline}
+.day .vid{color:var(--wine);font-weight:700;white-space:nowrap}
+#continue-btn{margin-top:14px;width:100%}
 .qr .video-label{font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--wine);font-weight:600;margin:16px 0 0}
 .qr .video-label:first-of-type{margin-top:4px}
 .qr .video-note{font-size:.9rem;color:var(--muted)}
 .quiz{padding:24px 28px}
 .quiz .kind{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);font-weight:600}
 .quiz h4{font-family:"Libre Caslon Text",serif;font-size:1.3rem;margin:8px 0 14px;line-height:1.3}
-.opt{display:block;width:100%;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:11px;padding:13px 16px;margin:0 0 10px;font-weight:500}
+.opt{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:11px;padding:13px 16px;margin:0 0 10px;font-weight:500}
+.opt .letter{flex:none;font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--cobalt);border:1.5px solid var(--cobalt);border-radius:50%;width:27px;height:27px;display:grid;place-items:center;font-size:.85rem;margin-top:1px}
+.opt.right .letter{color:var(--ok);border-color:var(--ok)}
+.opt.wrong .letter{color:var(--bad);border-color:var(--bad)}
 .opt:hover{border-color:var(--cobalt)}
 .opt.right{border-color:var(--ok);background:var(--ok-soft);font-weight:700}
 .opt.wrong{border-color:var(--bad);background:var(--wine-soft)}
@@ -286,9 +304,10 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:v
   <div class="entry" id="entrada">
     <div class="panel">
       <h2>Entrar com o código do kit</h2>
-      <p>O código vem impresso na caixa dos envelopes. Cada QR Code das peças abre o dia correspondente aqui no arquivo.</p>
+      <p>O código vem impresso dentro da tampa da caixa dos envelopes. Cada QR Code das peças abre o dia correspondente aqui no arquivo.
+      Os vídeos ficam dentro dos envelopes dos <b>Dias 1, 3, 6, 7, 14 e 23</b> — abra o dia atual abaixo para assistir.</p>
       <form class="code-row" id="code-form">
-        <input id="code-input" type="text" placeholder="Ex.: BRINDE-01" autocomplete="off" aria-label="Código do kit">
+        <input id="code-input" type="text" placeholder="Ex.: ALIBI-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código do kit">
         <button class="btn" type="submit">Abrir o arquivo</button>
       </form>
       <p class="entry-msg" id="entry-msg" aria-live="polite"></p>
@@ -297,6 +316,7 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:v
       <div class="progress-num"><span id="prog-done">0</span><small> / 25 dias</small></div>
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0" id="prog-bar"><i id="prog-fill"></i></div>
       <p class="week-label" id="prog-label">Nenhum envelope aberto ainda. O Dia 1 espera por você.</p>
+      <button type="button" class="btn" id="continue-btn">▶ Abrir o Dia 1 — tem vídeo</button>
     </div>
   </div>
 
@@ -373,13 +393,13 @@ var DAYS=[
 {n:1,title:"O convite e a carta do delegado",env:"Convite de casamento de Marina e Rafael + carta do “delegado” apresentando o caso e as regras.",
  qrKind:"QR Code · Vídeo de abertura + áudio de boas-vindas",qrTitle:"“Detetive, o caso é seu.”",
  qr:["<p class='video-label'>Reconstrução da cena · Abertura do caso</p>",
-     "<video controls preload='metadata' playsinline src='reconstrucao-cena.mp4' aria-label='Vídeo de reconstrução da cena: a mesa dos pais, a única taça azul tombando e o vinho se espalhando pela toalha, com os convidados brindando desfocados ao fundo'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='reconstrucao-cena.mp4#t=0.1' aria-label='Vídeo de reconstrução da cena: a mesa dos pais, a única taça azul tombando e o vinho se espalhando pela toalha, com os convidados brindando desfocados ao fundo'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='reconstrucao-cena.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p class='video-note'>A pista continua no papel: a reconstrução só mostra a cena se mexendo — a mesa dos pais, a taça azul tombando, o brinde ao fundo — sem entregar nada além do que a peça impressa do envelope já diz. Quem não escanear nada continua resolvendo só no papel.</p>",
      "<p>Transcrição do áudio de abertura do arquivo:</p>"],
  quote:"Sábado, 23h47. A cerimonialista encontrou Eduardo Vasques caído na adega, ao lado de uma garrafeira quebrada. A festa da filha ainda tocava no salão. À primeira vista, mal súbito e queda. Mas a faca do bolo sumiu, há um hematoma na têmpora, um cheiro amargo no resíduo da taça — e seis pessoas mentiram sobre onde estavam entre 22h55 e 23h20.",
  qrMeta:"Arquivo do detetive aberto · 25 envelopes · um por dia",
  q:"Quem é a vítima e onde foi encontrada?",
- opts:["Eduardo Vasques, pai da noiva, na adega","Rafael Duarte, o noivo, no jardim","Eduardo Vasques, pai da noiva, no camarim","Tiago Vasques, irmão da noiva, no salão"],a:0,
+ opts:["Eduardo Vasques, pai da noiva, no camarim", "Tiago Vasques, irmão da noiva, no salão", "Eduardo Vasques, pai da noiva, na adega", "Rafael Duarte, o noivo, no jardim"],a:2,
  explain:"Eduardo Vasques, 62, pai de Marina. Sônia, a cerimonialista, o encontrou na adega às 23h47.",
  unlock:"Libera o mapa do sítio (Dia 2).",look:"a carta do delegado",
  hints:["Releia a primeira frase da carta do delegado.","A vítima é quem pagou a festa — e quem brindou às 22h40.","Eduardo Vasques, pai da noiva, encontrado na adega às 23h47."]},
@@ -392,7 +412,7 @@ var DAYS=[
      "<p><b>D · Camarim da Noiva</b> — bilhete anônimo, um brinco perdido e a conversa que ninguém devia ter ouvido. Sem câmera.</p>"],
  qrMeta:"Portaria com câmera · corredor da adega com câmera",
  q:"Quais locais da festa não têm câmera?",
- opts:["A adega e o salão","O jardim e o camarim da noiva","O salão e o jardim","A portaria e o corredor da adega"],a:1,
+ opts:["A adega e o salão", "O salão e o jardim", "A portaria e o corredor da adega", "O jardim e o camarim da noiva"],a:3,
  explain:"Jardim/varanda e camarim não têm câmera. A portaria e o corredor da adega têm — e esses registros vão importar.",
  unlock:"Libera as fichas dos suspeitos (Dia 3).",look:"o mapa do sítio",
  hints:["Só dois pontos do mapa têm o selo de câmera.","Um é onde os fumantes ficavam; o outro, onde a noiva se arrumou.","Jardim e camarim da noiva não têm câmera."]},
@@ -400,16 +420,16 @@ var DAYS=[
 {n:3,title:"Beatriz e Rafael",env:"Fichas de Beatriz Vasques (59, esposa) e Rafael Duarte (31, noivo), com fotos.",
  qrKind:"QR Code · Vídeo de interrogatório",qrTitle:"Os dois primeiros depoimentos",
  qr:["<p class='video-label'>Interrogatório · Beatriz Vasques</p>",
-     "<video controls preload='metadata' playsinline src='interrogatorio-beatriz.mp4' aria-label='Vídeo do interrogatório de Beatriz Vasques, esposa de Eduardo, falando o próprio álibi'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='interrogatorio-beatriz.mp4#t=0.1' aria-label='Vídeo do interrogatório de Beatriz Vasques, esposa de Eduardo, falando o próprio álibi'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='interrogatorio-beatriz.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>Beatriz:</b> “Eu não saí da mesa entre 22h55 e 23h20. Fiquei sentada ao lado da taça dele a noite inteira.”</p>",
      "<p class='video-label'>Interrogatório · Rafael Duarte</p>",
-     "<video controls preload='metadata' playsinline src='interrogatorio-rafael.mp4' aria-label='Vídeo do interrogatório de Rafael Duarte, o noivo, falando o próprio álibi'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='interrogatorio-rafael.mp4#t=0.1' aria-label='Vídeo do interrogatório de Rafael Duarte, o noivo, falando o próprio álibi'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='interrogatorio-rafael.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>Rafael:</b> “Eu não falei com meu sogro na festa. Cumprimentei o pessoal perto da mesa dos pais umas 23h02 e voltei pra pista.”</p>",
      "<p class='video-note'>A pista continua no papel: a transcrição dos depoimentos segue aqui na página e na peça impressa do envelope — o vídeo só mostra o rosto e a voz de quem depõe, sem entregar nada além do que o papel já diz.</p>"],
  quote:"Todo mundo sabia: naquela taça azul, só o Eduardo bebia. Ele não misturava o remédio do coração com champanhe.",
  qrMeta:"Fichas arquivadas no arquivo do detetive",
  q:"O que Eduardo recusava beber, e por quê?",
- opts:["Vinho tinto, porque preferia champanhe","Champanhe, por causa do remédio de arritmia — só bebia o vinho reserva, na taça azul","Qualquer bebida, porque estava de dieta","O vinho da festa, porque só bebia uísque"],a:1,
+ opts:["O vinho da festa, porque só bebia uísque", "Qualquer bebida, porque estava de dieta", "Vinho tinto, porque preferia champanhe", "Champanhe, por causa do remédio de arritmia — só bebia o vinho reserva, na taça azul"],a:3,
  explain:"Por causa do remédio para arritmia, Eduardo recusava champanhe. O sommelier separava a garrafa reserva dele, servida sempre na taça azul-cobalto da família.",
  unlock:"Libera a peça da taça (Dia 4).",look:"as fichas de Beatriz e Rafael",
  hints:["O detalhe está no hábito que toda a família conhecia.","Tem a ver com o remédio do coração — e com a cor da taça.","Ele recusava champanhe por causa do remédio de arritmia; só bebia o vinho reserva na taça azul."]},
@@ -420,7 +440,7 @@ var DAYS=[
      "<p>Nenhuma outra peça da mesa é azul. Quem quisesse atingir Eduardo, e só Eduardo, sabia exatamente onde mirar.</p>"],
  qrMeta:"Foto da perícia · mesa dos pais, salão principal",
  q:"Quantas taças azuis há na mesa dos pais?",
- opts:["Nenhuma — a taça azul estava na adega","Duas — uma de Eduardo e uma de Beatriz","Uma só — a de Eduardo","Quatro — uma para cada pai"],a:2,
+ opts:["Duas — uma de Eduardo e uma de Beatriz", "Uma só — a de Eduardo", "Quatro — uma para cada pai", "Nenhuma — a taça azul estava na adega"],a:1,
  explain:"Uma só. A taça azul-cobalto era herança do pai de Eduardo e só ele bebia nela. Ela foi achada tombada na mesa dos pais, no salão — não na adega.",
  unlock:"Libera a foto dos padrinhos (Dia 5).",look:"a foto da mesa dos pais",
  hints:["Conte as peças de cristal colorido na foto.","Beatriz bebia em taça comum, transparente.","Há uma única taça azul: a de Eduardo."]},
@@ -431,7 +451,7 @@ var DAYS=[
      "<p>Um deles usa abotoaduras de ônix, escuras, com a inicial “L” gravada. Guarde esse detalhe no arquivo: foto bonita hoje, prova amanhã.</p>"],
  qrMeta:"Foto oficial · 18h40, antes da cerimônia no jardim",
  q:"Quem usa abotoaduras escuras na foto dos padrinhos?",
- opts:["Rafael Duarte","Tiago Vasques","Dr. André Lemos","Eduardo Vasques"],a:2,
+ opts:["Dr. André Lemos", "Rafael Duarte", "Tiago Vasques", "Eduardo Vasques"],a:0,
  explain:"Dr. André Lemos, padrinho e sócio de Eduardo, usa abotoaduras de ônix com a inicial “L”. Anote no arquivo do detetive.",
  unlock:"Anota no arquivo; libera Clara e Tiago (Dia 6).",look:"a foto dos padrinhos, nos punhos",
  hints:["Olhe os punhos das camisas, não os rostos.","As abotoaduras são de ônix e têm uma inicial gravada.","É o Dr. André Lemos — abotoaduras de ônix com a inicial “L”."]},
@@ -439,16 +459,16 @@ var DAYS=[
 {n:6,title:"Clara e Tiago",env:"Fichas de Clara Mendonça (30, madrinha e ex do noivo) e Tiago Vasques (34, filho) + bilhete anônimo do camarim.",
  qrKind:"QR Code · Vídeo de interrogatório",qrTitle:"Clara e Tiago depõem",
  qr:["<p class='video-label'>Interrogatório · Clara Mendonça</p>",
-     "<video controls preload='metadata' playsinline src='interrogatorio-clara.mp4' aria-label='Vídeo do interrogatório de Clara Mendonça, madrinha e ex-namorada do noivo, falando o próprio álibi'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='interrogatorio-clara.mp4#t=0.1' aria-label='Vídeo do interrogatório de Clara Mendonça, madrinha e ex-namorada do noivo, falando o próprio álibi'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='interrogatorio-clara.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>Clara:</b> “Cheguei às 19h30, com os convidados. Namorei o Rafael por quatro anos, sim. Foi o Eduardo quem forçou o fim — e fez questão de me convidar ‘para mostrar que passou’.”</p>",
      "<p class='video-label'>Interrogatório · Tiago Vasques</p>",
-     "<video controls preload='metadata' playsinline src='interrogatorio-tiago.mp4' aria-label='Vídeo do interrogatório de Tiago Vasques, filho de Eduardo, falando o próprio álibi'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='interrogatorio-tiago.mp4#t=0.1' aria-label='Vídeo do interrogatório de Tiago Vasques, filho de Eduardo, falando o próprio álibi'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='interrogatorio-tiago.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>Tiago:</b> “Estava no estacionamento, respirando.”</p>",
      "<p class='video-note'>A pista continua no papel: a transcrição dos depoimentos segue aqui na página e na peça impressa do envelope — o vídeo só mostra o rosto e a voz de quem depõe, sem entregar nada além do que o papel já diz.</p>"],
  quote:"Ele ainda te ama? — bilhete anônimo achado no camarim da noiva, ao lado de um brinco perdido.",
  qrMeta:"Bilhete e brinco recolhidos no camarim",
  q:"De quem é o brinco achado no camarim?",
- opts:["De Beatriz Vasques","De Marina, a noiva","De Clara Mendonça","De Sônia Ribeiro"],a:2,
+ opts:["De Sônia Ribeiro", "De Marina, a noiva", "De Beatriz Vasques", "De Clara Mendonça"],a:3,
  explain:"O brinco é de Clara. Ela entrou no camarim antes da cerimônia e deixou o bilhete — mas diz que chegou às 19h30. Guarde a contradição.",
  unlock:"Libera Sônia e André (Dia 7).",look:"o bilhete do camarim e a ficha de Clara",
  hints:["Quem tinha um recado para deixar no camarim da noiva?","A ex-namorada do noivo circulou livre pela festa.","O brinco é de Clara Mendonça."]},
@@ -456,15 +476,15 @@ var DAYS=[
 {n:7,title:"Sônia e André",env:"Fichas de Sônia Ribeiro (45, cerimonialista) e Dr. André Lemos (58, padrinho e sócio) + contrato da cerimonialista com valor retido.",
  qrKind:"QR Code · Vídeo de interrogatório",qrTitle:"Sônia e André depõem",
  qr:["<p class='video-label'>Interrogatório · Sônia Ribeiro</p>",
-     "<video controls preload='metadata' playsinline src='interrogatorio-sonia.mp4' aria-label='Vídeo do interrogatório de Sônia Ribeiro, a cerimonialista, falando o próprio álibi'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='interrogatorio-sonia.mp4#t=0.1' aria-label='Vídeo do interrogatório de Sônia Ribeiro, a cerimonialista, falando o próprio álibi'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='interrogatorio-sonia.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>Sônia:</b> “Eu nunca deixei o salão. O senhor Eduardo reteve 40% do meu pagamento e ameaçou acabar com o meu nome se a festa atrasasse. Mas eu estava trabalhando, não matando ninguém.”</p>",
      "<p class='video-label'>Interrogatório · Dr. André Lemos</p>",
-     "<video controls preload='metadata' playsinline src='interrogatorio-andre.mp4' aria-label='Vídeo do interrogatório do Dr. André Lemos, padrinho e sócio de Eduardo, falando o próprio álibi'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='interrogatorio-andre.mp4#t=0.1' aria-label='Vídeo do interrogatório do Dr. André Lemos, padrinho e sócio de Eduardo, falando o próprio álibi'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='interrogatorio-andre.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>André:</b> “Dancei com minha esposa das 23h00 às 23h20, longe da mesa dos pais. Eduardo e eu discutimos na véspera, sobre números da clínica. Só isso.”</p>",
      "<p class='video-note'>A pista continua no papel: a transcrição dos depoimentos segue aqui na página e na peça impressa do envelope — o vídeo só mostra o rosto e a voz de quem depõe, sem entregar nada além do que o papel já diz.</p>"],
  qrMeta:"Contrato: 40% do valor retido por Eduardo",
  q:"Quem tinha a chave de todos os ambientes da festa?",
- opts:["Beatriz Vasques","Sônia Ribeiro, a cerimonialista","Dr. André Lemos","Clara Mendonça"],a:1,
+ opts:["Dr. André Lemos", "Sônia Ribeiro, a cerimonialista", "Clara Mendonça", "Beatriz Vasques"],a:1,
  explain:"Sônia tinha a chave de todos os ambientes — inclusive da adega, onde entrou às 22h30 e onde encontrou o corpo às 23h47.",
  unlock:"Libera o vídeo do jardim (Dia 8).",look:"o contrato da cerimonialista",
  hints:["Quem precisava abrir e fechar cada sala da festa?","É quem encontrou o corpo às 23h47.","Sônia Ribeiro, a cerimonialista."]},
@@ -475,7 +495,7 @@ var DAYS=[
  quote:"Rafael: “Não conta pra Marina. Eu pago a dívida, eu juro.” Eduardo: “Você teve a sua chance, rapaz. Amanhã ela sabe de tudo.”",
  qrMeta:"Vídeo de convidado · jardim, sem câmera oficial",
  q:"Sobre o que Rafael implorava a Eduardo?",
- opts:["Para Eduardo pagar a festa inteira","Para Eduardo não contar a Marina sobre a dívida de jogo dele","Para Eduardo aprovar o casamento","Para Eduardo emprestar dinheiro à empresa de Tiago"],a:1,
+ opts:["Para Eduardo pagar a festa inteira", "Para Eduardo não contar a Marina sobre a dívida de jogo dele", "Para Eduardo aprovar o casamento", "Para Eduardo emprestar dinheiro à empresa de Tiago"],a:1,
  explain:"Eduardo descobriu a dívida de jogo do genro e ameaçou contar a Marina e cancelar a lua de mel e o apartamento. Rafael jurou que não tinha falado com o sogro na festa — mentiu.",
  unlock:"Libera o depoimento do sommelier (Dia 9).",look:"a transcrição da discussão",
  hints:["Rafael tinha um segredo que Marina não podia saber.","Envolve dinheiro, aposta e uma ameaça feita na véspera.","Ele implorava para Eduardo não contar a Marina sobre a dívida de jogo."]},
@@ -486,7 +506,7 @@ var DAYS=[
      "<p>Entre o serviço e o gole, a taça ficou 11 minutos na mesa, no meio da festa. É a janela do crime.</p>"],
  qrMeta:"Janela do crime fixada: 22h58 → 23h09",
  q:"Entre que horas a taça azul ficou servida e foi bebida?",
- opts:["22h40 e 22h58","22h58 e 23h09 — onze minutos","23h09 e 23h22","23h22 e 23h47"],a:1,
+ opts:["23h22 e 23h47", "23h09 e 23h22", "22h40 e 22h58", "22h58 e 23h09 — onze minutos"],a:3,
  explain:"Servida às 22h58, bebida às 23h09. Se algo foi posto na taça, foi nesses 11 minutos, na mesa dos pais.",
  unlock:"Fixa a janela de 11 minutos; libera a imprensa (Dia 10).",look:"o depoimento do sommelier",
  hints:["Dois horários do depoimento importam: o serviço e o gole.","Conte os minutos entre um e outro.","22h58 a 23h09 — onze minutos."]},
@@ -497,7 +517,7 @@ var DAYS=[
      "<p>A foto da adega mostra a garrafeira quebrada e garrafas no chão. O hematoma na têmpora de Eduardo pode ter vindo da queda… ou de um golpe. A imprensa já escolheu. A perícia, ainda não.</p>"],
  qrMeta:"Recorte arquivado · causa da morte ainda em aberto",
  q:"O que a imprensa errou sobre a causa da morte?",
- opts:["Disse que Eduardo foi esfaqueado","Tratou mal súbito e queda como causa fechada, antes da perícia","Disse que o corpo foi achado no jardim","Acusou a cerimonialista ao vivo"],a:1,
+ opts:["Disse que o corpo foi achado no jardim", "Tratou mal súbito e queda como causa fechada, antes da perícia", "Acusou a cerimonialista ao vivo", "Disse que Eduardo foi esfaqueado"],a:1,
  explain:"A imprensa fechou a causa como mal súbito seguido de queda. O inquérito ainda tinha hematoma, faca sumida e cheiro amargo na taça para explicar.",
  unlock:"Libera a perícia (Dia 11).",look:"o recorte de jornal",
  hints:["Compare a manchete com o que a carta do delegado dizia no Dia 1.","A imprensa concluiu antes de qualquer laudo.","Ela tratou mal súbito e queda como causa fechada."]},
@@ -508,7 +528,7 @@ var DAYS=[
      "<p>O relógio de pulso parou às <b>23h31</b>, vidro trincado na queda — hora provável da morte. No bolso, o celular com uma mensagem não enviada: <i>“segunda eu resolvo”</i>.</p>"],
  qrMeta:"Hora provável da morte: 23h31",
  q:"A faca do bolo pode ser a arma do crime?",
- opts:["Sim — é o meio mais provável","Não — o corpo não tem nenhum corte","Sim — o hematoma veio da faca","Não dá para saber sem o toxicológico"],a:1,
+ opts:["Sim — é o meio mais provável", "Sim — o hematoma veio da faca", "Não — o corpo não tem nenhum corte", "Não dá para saber sem o toxicológico"],a:2,
  explain:"Não. Sem ferimento de faca, o meio 3 cai. Resta a pergunta: por que alguém lavou a faca e a devolveu à cozinha?",
  unlock:"Elimina o meio 3; libera a portaria (Dia 12).",look:"o laudo preliminar",
  hints:["Procure no laudo a palavra “corte”.","O hematoma é de impacto, não de lâmina.","Não pode: o corpo não tem nenhum corte."]},
@@ -519,7 +539,7 @@ var DAYS=[
      "<p>No depoimento do Dia 6, Clara disse que chegou às 19h30, com todo mundo.</p>"],
  qrMeta:"Cerimônia no jardim: 19h00",
  q:"Quem mentiu sobre o horário de chegada?",
- opts:["Beatriz Vasques","Clara Mendonça — chegou às 18h15, não às 19h30","Rafael Duarte","Sônia Ribeiro"],a:1,
+ opts:["Clara Mendonça — chegou às 18h15, não às 19h30", "Sônia Ribeiro", "Rafael Duarte", "Beatriz Vasques"],a:0,
  explain:"Clara chegou às 18h15, deixou o bilhete no camarim e perdeu o brinco. Mentiu por amor e vergonha — mentir não é o mesmo que matar.",
  unlock:"Libera os registros de ligação (Dia 13).",look:"o registro da portaria",
  hints:["Compare o carimbo da foto com o depoimento do Dia 6.","Quem disse “cheguei com os convidados”?","Clara: chegou às 18h15, não às 19h30."]},
@@ -530,20 +550,20 @@ var DAYS=[
      "<p><b>23h01–23h24</b> — Tiago, no carro, negocia com um agiota. A empresa dele quebra em 60 dias e o pai negou o empréstimo na frente de testemunhas.</p>"],
  qrMeta:"Beatriz no camarim · Tiago no carro · ambos longe da mesa",
  q:"Quem estava comprovadamente longe da mesa dos pais às 23h03?",
- opts:["Beatriz e Tiago","Clara e Sônia","Rafael e André","Ninguém — todos estavam no salão"],a:0,
+ opts:["Rafael e André", "Ninguém — todos estavam no salão", "Clara e Sônia", "Beatriz e Tiago"],a:3,
  explain:"Beatriz estava no camarim, ligando para a advogada às 23h04. Tiago estava no carro, ao telefone das 23h01 às 23h24. Dois álibis com registro.",
  unlock:"Inocenta dois da janela do crime; libera a câmera da adega (Dia 14).",look:"os extratos de ligação",
  hints:["Os dois extratos cobrem o horário da foto oficial da família.","Uma ligação é para uma advogada; a outra, para um agiota.","Beatriz e Tiago, comprovadamente longe da mesa."]},
 
 {n:14,title:"A câmera do corredor da adega",env:"Frames impressos da câmera do corredor da adega, com carimbos de horário.",
  qrKind:"QR Code · Vídeo da câmera do corredor",qrTitle:"22h30 e 23h12 — duas passagens",
- qr:["<video controls preload='metadata' playsinline src='camera-adega.mp4' aria-label='Vídeo da câmera de segurança da adega: figura de terno entra de costas, sem mostrar o rosto'></video>",
+ qr:["<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='camera-adega.mp4#t=0.1' aria-label='Vídeo da câmera de segurança da adega: figura de terno entra de costas, sem mostrar o rosto'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='camera-adega.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p class='video-note'>Registro da câmera da adega, em preto e branco. A pista continua no papel: os frames impressos do envelope trazem os horários e o que reparar — o vídeo só mostra a cena se mexendo, sem entregar nada além do que a peça já diz.</p>",
      "<div class='frame'><span class='rec'>● REC · CORREDOR DA ADEGA</span><div class='ts'>22:30</div><p>Sônia entra na adega e sai com caixas de lembrancinha.</p></div>",
      "<div class='frame'><span class='rec'>● REC · CORREDOR DA ADEGA</span><div class='ts'>23:12</div><p>Um homem de smoking sai da adega — antes de Eduardo entrar. Rosto borrado. O punho da camisa aparece por um instante.</p></div>"],
  qrMeta:"Eduardo só entra na adega às 23h22",
  q:"Quantos homens de smoking saíram da adega às 23h12?",
- opts:["Nenhum","Um só, de rosto borrado","Dois","Três"],a:1,
+ opts:["Nenhum", "Dois", "Um só, de rosto borrado", "Três"],a:2,
  explain:"Um só homem de smoking, rosto borrado, punho visível. Ele saiu da adega dez minutos antes de Eduardo entrar. O que ele foi fazer lá?",
  unlock:"Libera a cozinha (Dia 15).",look:"os frames da câmera do corredor",
  hints:["Conte as figuras de smoking no frame das 23h12.","Sônia aparece no frame das 22h30, não no das 23h12.","Um só homem de smoking, de rosto borrado."]},
@@ -554,7 +574,7 @@ var DAYS=[
      "<p><b>Sônia:</b> “Peguei a faca para cortar a fita das lembrancinhas, na adega. Quando soube da morte, entrei em pânico: lavei e devolvi. Eu nunca deixei o salão, eu disse… menti. Mas não matei ninguém.”</p>"],
  qrMeta:"Faca do bolo: desvio de rota inocente",
  q:"Por que Sônia lavou a faca do bolo?",
- opts:["Para apagar as digitais do crime","Tinha usado a faca para cortar fita das lembrancinhas e, em pânico ao saber da morte, lavou e devolveu","Para cortar o bolo antes da hora","Porque Eduardo mandou"],a:1,
+ opts:["Tinha usado a faca para cortar fita das lembrancinhas e, em pânico ao saber da morte, lavou e devolveu", "Porque Eduardo mandou", "Para cortar o bolo antes da hora", "Para apagar as digitais do crime"],a:0,
  explain:"Sônia usou a faca para cortar fita, mentiu sobre ter deixado o salão e lavou a faca em pânico. Inocente do meio — culpada só da mentira.",
  unlock:"Inocenta Sônia do meio; libera a foto do gole (Dia 16).",look:"o depoimento da cozinheira",
  hints:["O que Sônia foi buscar na adega às 22h30?","A faca cortou fita, não gente.","Ela usou a faca nas lembrancinhas e a lavou em pânico."]},
@@ -565,7 +585,7 @@ var DAYS=[
      "<p>Volte seis minutos: numa foto das <b>23h03</b>, durante a foto oficial da família, um homem de smoking aparece de costas, atrás da mesa dos pais. O rosto não aparece em nenhuma foto.</p>"],
  qrMeta:"Foto oficial da família: 23h03 · gole: 23h09",
  q:"Quem aparece ao fundo, de costas, atrás da mesa dos pais às 23h03?",
- opts:["Beatriz Vasques","Um homem de smoking, sem rosto visível","Clara Mendonça","Sônia Ribeiro"],a:1,
+ opts:["Clara Mendonça", "Um homem de smoking, sem rosto visível", "Sônia Ribeiro", "Beatriz Vasques"],a:1,
  explain:"Um homem de smoking, de costas, atrás da mesa dos pais — no meio da janela de 11 minutos. A foto não diz quem é. Ainda.",
  unlock:"Antes do toxicológico, uma carta muda o tabuleiro (Dia 17).",look:"a galeria de fotos com relógios",
  hints:["Volte da foto do gole para a foto da foto oficial.","Todo mundo olhava para a câmera — menos quem estava atrás da mesa.","Um homem de smoking, de costas, sem rosto visível."]},
@@ -576,7 +596,7 @@ var DAYS=[
  quote:"Ele pagou a festa inteira e fez questão de que todos soubessem. Eu só queria sair desse casamento com a minha dignidade.",
  qrMeta:"Carta datada de antes do casamento",
  q:"Beatriz ganhava mais com Eduardo vivo ou morto?",
- opts:["Vivo — sem ele, ela perderia tudo","Morto — herdaria e manteria o padrão de vida","Tanto fazia — não havia dinheiro envolvido","Vivo — o divórcio já estava assinado"],a:1,
+ opts:["Morto — herdaria e manteria o padrão de vida", "Vivo — sem ele, ela perderia tudo", "Tanto fazia — não havia dinheiro envolvido", "Vivo — o divórcio já estava assinado"],a:0,
  explain:"Com a morte, Beatriz herda e mantém o padrão de vida: o motivo existe. Mas motivo não é oportunidade — às 23h04 ela estava no camarim, ao telefone. A favorita enfraquece.",
  unlock:"Enfraquece a favorita; libera o toxicológico (Dia 18).",look:"a carta de Beatriz",
  hints:["O que acontece com o patrimônio quando não há divórcio?","Pense em herança versus partilha.","Morto: ela herdaria e manteria o padrão de vida."]},
@@ -587,7 +607,7 @@ var DAYS=[
      "<p>Quem fez isso conhecia o hábito da taça — e tinha acesso a medicamento controlado.</p>"],
  qrMeta:"Meio confirmado · autor, ainda não",
  q:"Qual meio está confirmado pelo toxicológico?",
- opts:["Golpe com garrafa magnum","Veneno na taça azul — o próprio remédio de arritmia, em dose letal","Faca do bolo","Mal súbito natural"],a:1,
+ opts:["Mal súbito natural", "Faca do bolo", "Veneno na taça azul — o próprio remédio de arritmia, em dose letal", "Golpe com garrafa magnum"],a:2,
  explain:"Veneno na taça azul: dose concentrada do remédio de arritmia de Eduardo. O meio está confirmado. O autor, não.",
  unlock:"Fixa o veneno; libera a clínica (Dia 19).",look:"o laudo toxicológico",
  hints:["O resíduo amargo da taça finalmente tem nome.","É o remédio que ele tomava para o coração — multiplicado.","Veneno na taça: o remédio de arritmia em dose letal."]},
@@ -598,7 +618,7 @@ var DAYS=[
      "<p>Eduardo era sócio da clínica. O outro sócio também. O dinheiro não ia para a festa, nem para a família: ia para fora, por contas ligadas a um dos sócios.</p>"],
  qrMeta:"Clínica Vasques-Lemos · desvios há 3 anos",
  q:"Para onde ia o dinheiro desviado da clínica?",
- opts:["Para a empresa de Tiago","Para contas ligadas à administração de um dos sócios","Para pagar a dívida de jogo de Rafael","Para o contrato de Sônia"],a:1,
+ opts:["Para pagar a dívida de jogo de Rafael", "Para o contrato de Sônia", "Para contas ligadas à administração de um dos sócios", "Para a empresa de Tiago"],a:2,
  explain:"O dinheiro saía por transferências da administração, para contas ligadas a um dos sócios. Um motivo novo, financeiro — que não combina com esposa nem com genro.",
  unlock:"Aponta um sócio; libera a foto dos sócios (Dia 20).",look:"o extrato da clínica",
  hints:["Siga as assinaturas, não os valores.","Quem podia assinar pela clínica além de Eduardo?","Para contas ligadas à administração de um dos sócios."]},
@@ -609,7 +629,7 @@ var DAYS=[
      "<p>Na foto da inauguração, os dois sócios brindam. Um deles usa abotoaduras escuras.</p>"],
  qrMeta:"Sociedade de 20 anos · discussão na véspera",
  q:"Quem assinava as transferências desviadas?",
- opts:["Eduardo Vasques","Dr. André Lemos, o sócio médico","Tiago Vasques","Beatriz Vasques"],a:1,
+ opts:["Eduardo Vasques", "Dr. André Lemos, o sócio médico", "Tiago Vasques", "Beatriz Vasques"],a:1,
  explain:"Dr. André Lemos assinava as transferências. O motivo financeiro aponta para o padrinho — que, até aqui, tinha o álibi mais forte dos seis.",
  unlock:"Libera o vídeo da dança (Dia 21).",look:"a foto antiga dos sócios",
  hints:["Quem cuidava das finanças do dia a dia da clínica?","É o sócio cardiologista, padrinho do casamento.","Dr. André Lemos assinava as transferências."]},
@@ -620,7 +640,7 @@ var DAYS=[
      "<p>No depoimento do Dia 7, André disse que dançou das <b>23h00 às 23h20</b>, longe da mesa dos pais. A dança existiu. O horário, não.</p>"],
  qrMeta:"Brinde dos pais e valsa: 22h40",
  q:"A dança do álibi de André foi em que horário?",
- opts:["23h00 às 23h20, como ele disse","22h40, durante o brinde — não às 23h00","21h50, no jardim","23h22, quando Eduardo saiu"],a:1,
+ opts:["23h22, quando Eduardo saiu", "21h50, no jardim", "22h40, durante o brinde — não às 23h00", "23h00 às 23h20, como ele disse"],a:2,
  explain:"22h40, durante o brinde dos pais. André é o único cuja mentira é sobre onde estava na hora do crime. O álibi caiu.",
  unlock:"Derruba o álibi de André; libera o segundo interrogatório (Dia 22).",look:"o relógio do DJ no print",
  hints:["Amplie o canto do vídeo, atrás do casal dançando.","A valsa foi junto com o brinde dos pais.","22h40 — não 23h00. O álibi caiu."]},
@@ -632,7 +652,7 @@ var DAYS=[
      "<p>Às 23h12, a câmera do corredor registrou um homem de smoking saindo da adega. E a dança, você já sabe, foi às 22h40.</p>"],
  qrMeta:"Contradições marcáveis na transcrição",
  q:"Onde André diz que estava às 23h12?",
- opts:["Na adega, buscando vinho","Dançando com a esposa na pista","No camarim, com Beatriz","No estacionamento, com Tiago"],a:1,
+ opts:["Dançando com a esposa na pista", "No camarim, com Beatriz", "No estacionamento, com Tiago", "Na adega, buscando vinho"],a:0,
  explain:"Ele insiste que dançava com a esposa — o álibi que o vídeo das 22h40 já derrubou. Às 23h12, alguém de smoking saía da adega.",
  unlock:"Libera a apreensão (Dia 23).",look:"a transcrição do interrogatório",
  hints:["Ele repete a mesma história do Dia 7.","É o álibi que o relógio do DJ desmentiu.","Dançando com a esposa — segundo ele."]},
@@ -640,14 +660,14 @@ var DAYS=[
 {n:23,title:"A abotoadura “L”",env:"Foto da abotoadura apreendida na adega + e-mail agendado de Eduardo para a auditoria.",
  qrKind:"QR Code · Vídeo da mensagem de Eduardo + comparador de provas",qrTitle:"“Segunda eu resolvo.”",
  qr:["<p class='video-label'>Mensagem de voz · Eduardo Vasques</p>",
-     "<video controls preload='metadata' playsinline src='eduardo-mensagem.mp4' aria-label='Vídeo de Eduardo Vasques, senhor de 62 anos, gravando a mensagem de voz para André na noite do casamento'></video>",
+     "<div class='video-box'><video controls preload='metadata' playsinline webkit-playsinline src='eduardo-mensagem.mp4#t=0.1' aria-label='Vídeo de Eduardo Vasques, senhor de 62 anos, gravando a mensagem de voz para André na noite do casamento'></video><button type='button' class='video-play' aria-label='Assistir ao vídeo'><span aria-hidden='true'>▶</span><small>Assistir</small></button></div><p class='video-fallback'><a class='video-open' href='eduardo-mensagem.mp4' target='_blank' rel='noopener'>Abrir o arquivo do vídeo</a> <span class='video-error' role='status'></span></p>",
      "<p><b>Eduardo:</b> “André, eu vi os números da clínica. Segunda-feira eu apresento tudo pro conselho.”</p>",
      "<p class='video-note'>A pista continua no papel: a transcrição da mensagem e o e-mail agendado seguem aqui na página e na peça impressa do envelope — o vídeo só mostra Eduardo gravando a mensagem, sem entregar nada além do que o papel já diz.</p>",
      "<p>Compare lado a lado: a abotoadura de ônix com a inicial <b>“L”</b>, achada atrás da garrafeira da adega; o punho do homem de smoking na câmera das 23h12; e a foto oficial dos padrinhos do Dia 5.</p>"],
  quote:"À auditoria externa: na segunda-feira entrego as provas do desvio na clínica. Só contei a uma pessoa. — Eduardo, e-mail agendado, nunca enviado",
  qrMeta:"Mensagem no celular: “segunda eu resolvo”",
  q:"De quem é a abotoadura achada na adega?",
- opts:["De Rafael Duarte","De Tiago Vasques","Do Dr. André Lemos","De Eduardo Vasques"],a:2,
+ opts:["De Rafael Duarte", "De Tiago Vasques", "De Eduardo Vasques", "Do Dr. André Lemos"],a:3,
  explain:"A abotoadura “L” é de André — a mesma da foto do Dia 5, a mesma do punho na câmera do Dia 14. E o e-mail à auditoria dá o motivo: Eduardo denunciaria o desvio na segunda-feira.",
  unlock:"Fecha a cadeia de prova; libera a revisão (Dia 24).",look:"a foto dos padrinhos do Dia 5",
  hints:["Volte à foto que você guardou no Dia 5.","A inicial gravada é a do sobrenome do sócio.","Do Dr. André Lemos."]},
@@ -658,7 +678,7 @@ var DAYS=[
      "<p>Beatriz estava no camarim. Rafael, fotografado no jardim às 23h05. Clara, dançando em vídeo às 23h02. Tiago, ao telefone no carro. Sônia, na câmera da cozinha às 23h03.</p>"],
  qrMeta:"Conferência de álibis da janela do crime",
  q:"Quem não tem registro nenhum entre 23h01 e 23h12?",
- opts:["Beatriz Vasques","Rafael Duarte","Dr. André Lemos","Sônia Ribeiro"],a:2,
+ opts:["Dr. André Lemos", "Sônia Ribeiro", "Rafael Duarte", "Beatriz Vasques"],a:0,
  explain:"André é o único sem registro nos 11 minutos da janela do crime. Todos os outros cinco têm foto, vídeo, câmera ou ligação. Amanhã, você acusa.",
  unlock:"Libera a acusação final (Dia 25).",look:"a linha do tempo completa",
  hints:["Risque quem tem foto, vídeo, câmera ou ligação no horário.","Sobra um nome — o do álibi derrubado.","Dr. André Lemos, sem registro nenhum."]},
@@ -774,6 +794,8 @@ function $(s){return document.querySelector(s)}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function dayByN(n){return DAYS[n-1]}
 function isOpen(n){return n<=state.unlockedUpTo}
+var VIDEO_DAYS=[1,3,6,7,14,23];
+function hasVideo(n){return VIDEO_DAYS.indexOf(n)>=0}
 function doneCount(){var c=0;for(var k in state.done)if(state.done[k])c++;return c}
 function accuseUnlocked(){return state.done[24]||isOpen(25)}
 
@@ -791,12 +813,37 @@ function scrollBehavior(){
 }
 
 /* ================= ENTRADA / PROGRESSO ================= */
+/* Código de lote do kit de teste. Quando o jogo for vendido, esta conferência
+   local sai e cada caixa passa a ter um código único validado no Supabase. */
+var KIT_CODE="ALIBIFZ3TNZRX"; /* ALIBI-FZ3T-NZRX, sem hífens */
+var KIT_STORAGE_KEY="o-brinde-final:kit-code";
+function normalizeKitCode(value){
+  return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+}
+function rememberKitEntry(){
+  try{window.localStorage.setItem(KIT_STORAGE_KEY,KIT_CODE)}catch(err){}
+}
+function restoreKitEntry(){
+  try{
+    if(normalizeKitCode(window.localStorage.getItem(KIT_STORAGE_KEY))===KIT_CODE){
+      state.entered=true;
+    }
+  }catch(err){}
+}
+restoreKitEntry();
 $("#code-form").addEventListener("submit",function(e){
   e.preventDefault();
-  var code=$("#code-input").value.trim();
+  var input=$("#code-input");
   var msg=$("#entry-msg");
-  if(code.length<4){msg.textContent="Confira o código impresso na caixa do kit e tente de novo.";msg.className="entry-msg";return}
+  if(normalizeKitCode(input.value)!==KIT_CODE){
+    msg.textContent="Esse código não abriu o arquivo. Confira o código impresso dentro da tampa da caixa — são três partes, no formato ALIBI-XXXX-XXXX — e tente de novo.";
+    msg.className="entry-msg err";
+    input.focus();
+    if(input.select)input.select();
+    return;
+  }
   state.entered=true;
+  rememberKitEntry();
   msg.className="entry-msg ok";
   renderAll();
   if(state.pendingDay){
@@ -805,8 +852,9 @@ $("#code-form").addEventListener("submit",function(e){
     msg.textContent="Arquivo aberto. Levando você ao Dia "+target+", o envelope do QR Code.";
     selectDay(target,true);
   }else{
-    msg.textContent="Arquivo aberto. Boa investigação, detetive — o Dia 1 está liberado abaixo.";
-    document.querySelector(".week").scrollIntoView({behavior:scrollBehavior()});
+    var current=Math.min(state.unlockedUpTo,25);
+    msg.textContent="Arquivo aberto. Boa investigação, detetive — abrindo o Dia "+current+(hasVideo(current)?", que tem vídeo para assistir.":".");
+    selectDay(current,true,true);
   }
 });
 function renderProgress(){
@@ -824,7 +872,23 @@ function renderProgress(){
   }
   $("#prog-label").textContent=label;
   $("#accuse-lock").textContent=accuseUnlocked()?"":"🔒";
+  var current=Math.min(state.unlockedUpTo,25);
+  var cont=$("#continue-btn");
+  if(cont)cont.textContent="▶ Abrir o Dia "+current+(hasVideo(current)?" — tem vídeo":"");
 }
+$("#continue-btn").addEventListener("click",function(){
+  if(!state.entered){
+    var msg=$("#entry-msg");
+    msg.textContent="Primeiro entre com o código do kit — aí o Dia 1 abre com o vídeo da reconstrução da cena.";
+    msg.className="entry-msg";
+    $("#entrada").scrollIntoView({behavior:scrollBehavior(),block:"start"});
+    var input=$("#code-input");
+    if(input&&input.focus)input.focus({preventScroll:true});
+    return;
+  }
+  showView("caso",true);
+  selectDay(Math.min(state.unlockedUpTo,25),true,true);
+});
 
 /* ================= DIAS ================= */
 function dayState(n){
@@ -840,10 +904,12 @@ function renderWeeks(){
       var d=dayByN(n),st=dayState(n);
       var badge=st==="done"?"✓":(st==="locked"?"🔒":"●");
       var sub=st==="done"?"Resolvido":(st==="locked"?"Envelope lacrado":(n===25?"Acusação final":"Aberto — investigando"));
+      var subHtml=sub+(hasVideo(n)?' · <span class="vid">▶ vídeo</span>':"");
+      if(hasVideo(n))sub+=" · tem vídeo";
       var shownTitle=st==="locked"?"Envelope lacrado":d.title;
       html+='<button type="button" class="day '+st+(state.selectedDay===n?" selected":"")+'" data-day="'+n+'" aria-label="Dia '+n+': '+esc(shownTitle)+' — '+sub+'">'
         +'<span class="badge" aria-hidden="true">'+badge+'</span>'
-        +'<span class="n">Dia '+n+'</span><div class="t">'+esc(shownTitle)+'</div><div class="s">'+sub+'</div></button>';
+        +'<span class="n">Dia '+n+'</span><div class="t">'+esc(shownTitle)+'</div><div class="s">'+subHtml+'</div></button>';
     });
     html+="</div></div>";
   });
@@ -899,7 +965,9 @@ function renderDetail(){
   var d=dayByN(n);
   if(!isOpen(n)){
     box.innerHTML='<div class="detail"><div class="locked-note"><span class="serif">Envelope do Dia '+n+' ainda lacrado</span>'
-      +'Este envelope abre na ordem do jogo. Resolva as perguntas dos dias anteriores para chegar até ele — um dia de cada vez, como manda o lacre.</div></div>';
+      +'Este envelope abre na ordem do jogo. Resolva as perguntas dos dias anteriores para chegar até ele — um dia de cada vez, como manda o lacre.'
+      +(hasVideo(n)?'<br><b>Este envelope tem vídeo:</b> o player aparece aqui dentro assim que o Dia '+n+' abrir. Você está no Dia '+Math.min(state.unlockedUpTo,25)+'.':"")
+      +'</div></div>';
     return;
   }
   var qrHtml=d.qr.join("");
@@ -918,7 +986,7 @@ function renderDetail(){
       var cls="opt";
       if(done&&i===d.a)cls+=" right";
       else if(picked===i&&i!==d.a)cls+=" wrong";
-      quizHtml+='<button type="button" class="'+cls+'" data-opt="'+i+'"'+(done?" disabled":"")+">"+esc(opt)+"</button>";
+      quizHtml+='<button type="button" class="'+cls+'" data-opt="'+i+'"'+(done?" disabled":"")+'><span class="letter" aria-hidden="true">'+"ABCD"[i]+'</span><span>'+esc(opt)+"</span></button>";
     });
     quizHtml+='<div class="feedback" id="quiz-feedback" aria-live="polite"></div>';
     if(done){
@@ -950,6 +1018,7 @@ function renderDetail(){
     +'<div class="detail-grid"><div class="qr"><span class="kind">'+esc(d.qrKind)+"</span><h4>"+esc(d.qrTitle)+"</h4>"+qrHtml+"</div>"
     +'<div class="quiz">'+quizHtml+"</div></div>"+foot+"</article>";
 
+  setupVideos(box);
   box.querySelectorAll(".opt").forEach(function(b){
     b.addEventListener("click",function(){answer(n,parseInt(b.dataset.opt,10))});
   });
@@ -961,6 +1030,27 @@ function renderDetail(){
   if(nd)nd.addEventListener("click",function(){selectDay(n+1,true,true)});
   var ga=$("#go-accuse");
   if(ga)ga.addEventListener("click",function(){showView("acusacao")});
+}
+function setupVideos(scope){
+  scope.querySelectorAll(".video-box").forEach(function(boxEl){
+    var video=boxEl.querySelector("video"),btn=boxEl.querySelector(".video-play");
+    var fb=boxEl.nextElementSibling;
+    var err=(fb&&fb.classList.contains("video-fallback"))?fb.querySelector(".video-error"):null;
+    function showError(){
+      if(err){err.textContent="— o player não carregou aqui; toque em “Abrir o arquivo do vídeo”.";err.classList.add("show")}
+    }
+    if(video){
+      video.addEventListener("play",function(){boxEl.classList.add("playing")});
+      video.addEventListener("pause",function(){boxEl.classList.remove("playing")});
+      video.addEventListener("ended",function(){boxEl.classList.remove("playing")});
+      video.addEventListener("error",showError,true);
+      if(video.error)showError();
+    }
+    if(btn&&video)btn.addEventListener("click",function(){
+      var p=video.play();
+      if(p&&p.catch)p.catch(showError);
+    });
+  });
 }
 function answer(n,i){
   var d=dayByN(n);
@@ -1190,6 +1280,11 @@ function renderAll(){
   renderProgress();renderWeeks();renderSuspects();renderPlaces();renderMeans();renderTimeline();renderAccuse();
 }
 renderAll();
+if(state.entered){
+  var entryMsg=$("#entry-msg");
+  entryMsg.textContent="Arquivo já aberto neste aparelho com o código do kit. Boa investigação, detetive.";
+  entryMsg.className="entry-msg ok";
+}
 if(!goToDayFromHash(true))selectDay(1,false);
 </script>
 </body>
