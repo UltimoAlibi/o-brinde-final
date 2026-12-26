@@ -46,6 +46,11 @@ nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 8
 .tab[aria-selected="true"]{background:var(--cobalt-deep);color:#fff;border-color:var(--cobalt-deep)}
 @media (prefers-color-scheme: dark){.tab[aria-selected="true"]{background:var(--cobalt);color:#0b1226}}
 .tab .lock{font-size:.8em;opacity:.75}
+.review-banner{display:none;align-items:center;justify-content:center;gap:6px 14px;flex-wrap:wrap;text-align:center;
+  background:var(--wine-soft);border-top:1px dashed var(--wine);padding:6px 18px;font-size:.88rem}
+.review-banner.show{display:flex}
+.review-banner .rb-tag{font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--wine)}
+.review-banner button{background:none;border:none;color:var(--cobalt);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px 2px;min-height:36px;font-size:.88rem}
 /* hero */
 .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:0;margin-top:26px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
 .hero-txt{padding:38px 36px 32px;display:flex;flex-direction:column;justify-content:center}
@@ -109,6 +114,8 @@ figure{margin:0}
 .day.now .s{color:var(--cobalt);font-weight:700}
 .day.locked{opacity:.62;background:var(--paper2)}
 .day.selected{outline:3px solid var(--cobalt-soft);outline-offset:1px}
+.day.open{border-color:var(--gold)}
+.day.open .s{color:var(--cobalt);font-weight:600}
 /* day detail */
 .detail{margin-top:22px;background:var(--card);border:1.5px solid var(--cobalt);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
 .detail-head{padding:26px 28px 0;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
@@ -275,6 +282,11 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:v
       <button class="tab" role="tab" aria-selected="false" data-view="tempo">Linha do tempo</button>
       <button class="tab" role="tab" aria-selected="false" data-view="acusacao" id="tab-acusacao">Acusação <span class="lock" id="accuse-lock">🔒</span></button>
     </div>
+  </div>
+  <div class="review-banner" id="review-banner" role="status">
+    <span class="rb-tag">Modo revisão</span>
+    <span>Todos os 25 dias abertos — navegue sem precisar responder às perguntas.</span>
+    <button type="button" id="review-exit">Sair do modo revisão</button>
   </div>
 </nav>
 
@@ -778,6 +790,7 @@ var MOTIVES=[
 /* ================= ESTADO (sessão) ================= */
 var state={
   entered:false,
+  review:false,            // modo revisão do dono: tudo aberto, sem responder
   unlockedUpTo:1,          // maior dia aberto
   done:{},                 // dia -> true (pergunta resolvida)
   attempts:{},             // dia -> tentativas erradas
@@ -793,7 +806,7 @@ var state={
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function dayByN(n){return DAYS[n-1]}
-function isOpen(n){return n<=state.unlockedUpTo}
+function isOpen(n){return state.review||n<=state.unlockedUpTo}
 var VIDEO_DAYS=[1,3,6,7,14,23];
 function hasVideo(n){return VIDEO_DAYS.indexOf(n)>=0}
 function doneCount(){var c=0;for(var k in state.done)if(state.done[k])c++;return c}
@@ -815,33 +828,119 @@ function scrollBehavior(){
 /* ================= ENTRADA / PROGRESSO ================= */
 /* Código de lote do kit de teste. Quando o jogo for vendido, esta conferência
    local sai e cada caixa passa a ter um código único validado no Supabase. */
-var KIT_CODE="ALIBIFZ3TNZRX"; /* ALIBI-FZ3T-NZRX, sem hífens */
+/* Os códigos não ficam escritos na página: só o hash de cada um, para quem
+   abrir o código-fonte não ler o código do kit nem o de revisão. A validação
+   definitiva, por caixa, entra com o Supabase quando o jogo for vendido. */
+var KIT_CODE_HASH="1fede43c418aaf95-8086de5ea0d1908e";
 var KIT_STORAGE_KEY="o-brinde-final:kit-code";
+/* Código de revisão do dono do jogo: abre os 25 dias, o arquivo, a linha do
+   tempo e a acusação sem precisar responder às perguntas. Não vai impresso
+   na caixa — é só para revisar o site. */
+var REVIEW_CODE_HASH="726b862eabde3f2f-1f88c6fbdeef892d";
+var REVIEW_STORAGE_KEY="o-brinde-final:review-mode";
 function normalizeKitCode(value){
   return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 }
+function cyrb53(str,seed){
+  var h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;
+  for(var i=0;i<str.length;i++){
+    var ch=str.charCodeAt(i);
+    h1=Math.imul(h1^ch,2654435761);
+    h2=Math.imul(h2^ch,1597334677);
+  }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  var a=(h2>>>0).toString(16),b=(h1>>>0).toString(16);
+  while(a.length<8)a="0"+a;
+  while(b.length<8)b="0"+b;
+  return a+b;
+}
+function codeHash(value){
+  var n=normalizeKitCode(value);
+  return cyrb53(n,7)+"-"+cyrb53(n,131);
+}
 function rememberKitEntry(){
-  try{window.localStorage.setItem(KIT_STORAGE_KEY,KIT_CODE)}catch(err){}
+  try{window.localStorage.setItem(KIT_STORAGE_KEY,"1")}catch(err){}
+}
+function rememberReviewEntry(){
+  try{window.localStorage.setItem(REVIEW_STORAGE_KEY,"1")}catch(err){}
+}
+function forgetReviewEntry(){
+  try{window.localStorage.removeItem(REVIEW_STORAGE_KEY)}catch(err){}
+}
+function hasStoredKit(){
+  try{
+    var v=window.localStorage.getItem(KIT_STORAGE_KEY);
+    return v==="1"||codeHash(v)===KIT_CODE_HASH;
+  }catch(err){return false}
+}
+function hasStoredReview(){
+  try{
+    var v=window.localStorage.getItem(REVIEW_STORAGE_KEY);
+    return v==="1"||codeHash(v)===REVIEW_CODE_HASH;
+  }catch(err){return false}
 }
 function restoreKitEntry(){
-  try{
-    if(normalizeKitCode(window.localStorage.getItem(KIT_STORAGE_KEY))===KIT_CODE){
-      state.entered=true;
-    }
-  }catch(err){}
+  if(hasStoredReview()){
+    state.entered=true;
+    state.review=true;
+  }else if(hasStoredKit()){
+    state.entered=true;
+  }
+}
+function resetAccusation(){
+  state.solved=false;
+  state.accuse={who:null,mean:null,motive:null};
+  state.accuseTries=0;
+  var sol=$("#solution");
+  if(sol){sol.className="solution";sol.innerHTML=""}
 }
 restoreKitEntry();
+$("#review-exit").addEventListener("click",function(){
+  forgetReviewEntry();
+  state.review=false;
+  state.entered=hasStoredKit();
+  resetAccusation();
+  showView("caso",true);
+  renderAll();
+  selectDay(Math.min(state.unlockedUpTo,25),false,true);
+  var msg=$("#entry-msg");
+  msg.textContent=state.entered
+    ?"Modo revisão encerrado. O arquivo segue aberto com o código do kit, no progresso normal do jogador."
+    :"Modo revisão encerrado. Entre com o código do kit para jogar na ordem dos envelopes.";
+  msg.className=state.entered?"entry-msg ok":"entry-msg";
+  $("#entrada").scrollIntoView({behavior:scrollBehavior(),block:"start"});
+});
 $("#code-form").addEventListener("submit",function(e){
   e.preventDefault();
   var input=$("#code-input");
   var msg=$("#entry-msg");
-  if(normalizeKitCode(input.value)!==KIT_CODE){
+  var code=codeHash(input.value);
+  if(code===REVIEW_CODE_HASH){
+    state.entered=true;
+    state.review=true;
+    rememberReviewEntry();
+    msg.className="entry-msg ok";
+    renderAll();
+    if(state.pendingDay){
+      var rTarget=state.pendingDay;
+      state.pendingDay=null;
+      msg.textContent="Modo revisão ativo. Levando você ao Dia "+rTarget+", o envelope do QR Code — todos os dias estão abertos.";
+      selectDay(rTarget,true);
+    }else{
+      msg.textContent="Modo revisão ativo: os 25 dias, o arquivo do detetive, a linha do tempo e a acusação final estão abertos, sem precisar responder às perguntas.";
+      selectDay(1,false,true);
+    }
+    return;
+  }
+  if(code!==KIT_CODE_HASH){
     msg.textContent="Esse código não abriu o arquivo. Confira o código impresso dentro da tampa da caixa — são três partes, no formato ALIBI-XXXX-XXXX — e tente de novo.";
     msg.className="entry-msg err";
     input.focus();
     if(input.select)input.select();
     return;
   }
+  if(state.review){forgetReviewEntry();state.review=false;resetAccusation()}
   state.entered=true;
   rememberKitEntry();
   msg.className="entry-msg ok";
@@ -858,12 +957,14 @@ $("#code-form").addEventListener("submit",function(e){
   }
 });
 function renderProgress(){
-  var done=doneCount();
+  $("#review-banner").classList.toggle("show",state.review);
+  var done=state.review?25:doneCount();
   $("#prog-done").textContent=done;
   $("#prog-fill").style.width=(done/25*100)+"%";
   $("#prog-bar").setAttribute("aria-valuenow",done);
   var label;
-  if(state.solved)label="Caso encerrado. O envelope da solução foi aberto.";
+  if(state.review)label="Modo revisão: os 25 dias estão abertos para navegar, com vídeos, arquivo, linha do tempo e acusação — sem responder às perguntas.";
+  else if(state.solved)label="Caso encerrado. O envelope da solução foi aberto.";
   else if(done===0)label=state.entered?"Nenhum envelope resolvido ainda. Comece pelo Dia 1.":"Nenhum envelope aberto ainda. O Dia 1 espera por você.";
   else if(done>=24)label="Reta final: falta a acusação do Dia 25.";
   else{
@@ -872,7 +973,7 @@ function renderProgress(){
   }
   $("#prog-label").textContent=label;
   $("#accuse-lock").textContent=accuseUnlocked()?"":"🔒";
-  var current=Math.min(state.unlockedUpTo,25);
+  var current=state.review?1:Math.min(state.unlockedUpTo,25);
   var cont=$("#continue-btn");
   if(cont)cont.textContent="▶ Abrir o Dia "+current+(hasVideo(current)?" — tem vídeo":"");
 }
@@ -887,13 +988,14 @@ $("#continue-btn").addEventListener("click",function(){
     return;
   }
   showView("caso",true);
-  selectDay(Math.min(state.unlockedUpTo,25),true,true);
+  selectDay(state.review?1:Math.min(state.unlockedUpTo,25),true,true);
 });
 
 /* ================= DIAS ================= */
 function dayState(n){
   if(state.done[n])return"done";
   if(!isOpen(n))return"locked";
+  if(state.review)return"open";
   return"now";
 }
 function renderWeeks(){
@@ -903,7 +1005,7 @@ function renderWeeks(){
     w.days.forEach(function(n){
       var d=dayByN(n),st=dayState(n);
       var badge=st==="done"?"✓":(st==="locked"?"🔒":"●");
-      var sub=st==="done"?"Resolvido":(st==="locked"?"Envelope lacrado":(n===25?"Acusação final":"Aberto — investigando"));
+      var sub=st==="done"?"Resolvido":(st==="locked"?"Envelope lacrado":(st==="open"?(n===25?"Acusação final — revisão":"Aberto — revisão"):(n===25?"Acusação final":"Aberto — investigando")));
       var subHtml=sub+(hasVideo(n)?' · <span class="vid">▶ vídeo</span>':"");
       if(hasVideo(n))sub+=" · tem vídeo";
       var shownTitle=st==="locked"?"Envelope lacrado":d.title;
@@ -981,19 +1083,22 @@ function renderDetail(){
       +'<button type="button" class="btn wine" id="go-accuse">Fazer a acusação final</button>';
   }else{
     var done=!!state.done[n],picked=state.picked[n];
+    var reveal=done||state.review;
     quizHtml='<span class="kind">Pergunta do dia</span><h4>'+esc(d.q)+"</h4>";
     d.opts.forEach(function(opt,i){
       var cls="opt";
-      if(done&&i===d.a)cls+=" right";
+      if(reveal&&i===d.a)cls+=" right";
       else if(picked===i&&i!==d.a)cls+=" wrong";
-      quizHtml+='<button type="button" class="'+cls+'" data-opt="'+i+'"'+(done?" disabled":"")+'><span class="letter" aria-hidden="true">'+"ABCD"[i]+'</span><span>'+esc(opt)+"</span></button>";
+      quizHtml+='<button type="button" class="'+cls+'" data-opt="'+i+'"'+(reveal?" disabled":"")+'><span class="letter" aria-hidden="true">'+"ABCD"[i]+'</span><span>'+esc(opt)+"</span></button>";
     });
     quizHtml+='<div class="feedback" id="quiz-feedback" aria-live="polite"></div>';
     if(done){
       quizHtml+='<div class="feedback ok show"><b>Registrado no arquivo.</b> '+esc(d.explain)+"</div>";
+    }else if(state.review){
+      quizHtml+='<div class="feedback ok show"><b>Modo revisão — resposta certa: '+"ABCD"[d.a]+".</b> "+esc(d.explain)+"</div>";
     }
     /* dicas em 3 camadas */
-    var shown=state.hintsShown[n]||0;
+    var shown=state.review?3:(state.hintsShown[n]||0);
     quizHtml+='<div class="hints"><h5>Dicas em camadas — sem vergonha, sem bloqueio</h5>';
     var names=["Dica 1 · leve","Dica 2 · média","Dica 3 · direta"];
     for(var i=0;i<3;i++){
@@ -1005,7 +1110,7 @@ function renderDetail(){
   }
 
   var foot="";
-  if(n<25&&state.done[n]){
+  if(n<25&&(state.done[n]||state.review)){
     foot='<div class="detail-foot"><span class="unlock-note">'+esc(d.unlock)+'</span>'
       +'<button type="button" class="btn" id="next-day">Abrir o Dia '+(n+1)+"</button></div>";
   }else if(n<25){
@@ -1014,7 +1119,7 @@ function renderDetail(){
 
   box.innerHTML='<article class="detail"><div class="detail-head">'
     +'<div class="big-n">'+n+'</div><div><h3>'+esc(d.title)+'</h3><p class="env"><b>No envelope:</b> '+esc(d.env)+"</p></div>"
-    +'<span class="stamp">'+(state.done[n]?"Resolvido":"Em investigação")+"</span></div>"
+    +'<span class="stamp">'+(state.done[n]?"Resolvido":(state.review?"Modo revisão":"Em investigação"))+"</span></div>"
     +'<div class="detail-grid"><div class="qr"><span class="kind">'+esc(d.qrKind)+"</span><h4>"+esc(d.qrTitle)+"</h4>"+qrHtml+"</div>"
     +'<div class="quiz">'+quizHtml+"</div></div>"+foot+"</article>";
 
@@ -1053,6 +1158,7 @@ function setupVideos(scope){
   });
 }
 function answer(n,i){
+  if(state.review)return;
   var d=dayByN(n);
   state.picked[n]=i;
   if(i===d.a){
@@ -1130,9 +1236,9 @@ function renderPlaces(){
   }).join("");
 }
 function meanStatus(id){
-  if(id==="faca"&&state.done[11])return["st-out","Eliminado · Dia 11"];
-  if(id==="veneno"&&state.done[18])return["st-conf","Confirmado · Dia 18"];
-  if(id==="garrafa"&&state.done[18])return["st-out","Descartado pelo toxicológico"];
+  if(id==="faca"&&(state.review||state.done[11]))return["st-out","Eliminado · Dia 11"];
+  if(id==="veneno"&&(state.review||state.done[18]))return["st-conf","Confirmado · Dia 18"];
+  if(id==="garrafa"&&(state.review||state.done[18]))return["st-out","Descartado pelo toxicológico"];
   return["st-open","Em aberto"];
 }
 function renderMeans(){
@@ -1208,6 +1314,7 @@ function renderAccuse(){
     +'<p style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">'
     +'<button type="button" class="btn wine" id="accuse-btn"'+(ready?"":" disabled")+">Registrar a acusação</button>"
     +(state.accuseTries>0&&!state.solved?'<button type="button" class="btn ghost" id="open-anyway">Abrir o envelope da solução mesmo assim</button>':"")
+    +(state.review?'<button type="button" class="btn ghost" id="open-solution-review">Abrir o envelope da solução (revisão)</button>':"")
     +"</p></div>";
   area.querySelectorAll(".pick").forEach(function(b){
     b.addEventListener("click",function(){
@@ -1218,6 +1325,8 @@ function renderAccuse(){
   if(btn)btn.addEventListener("click",submitAccusation);
   var oa=$("#open-anyway");
   if(oa)oa.addEventListener("click",function(){showSolution(false)});
+  var osr=$("#open-solution-review");
+  if(osr)osr.addEventListener("click",function(){showSolution(false)});
 }
 function submitAccusation(){
   var a=state.accuse;
@@ -1282,7 +1391,9 @@ function renderAll(){
 renderAll();
 if(state.entered){
   var entryMsg=$("#entry-msg");
-  entryMsg.textContent="Arquivo já aberto neste aparelho com o código do kit. Boa investigação, detetive.";
+  entryMsg.textContent=state.review
+    ?"Modo revisão ativo neste aparelho: todos os 25 dias abertos, sem precisar responder às perguntas."
+    :"Arquivo já aberto neste aparelho com o código do kit. Boa investigação, detetive.";
   entryMsg.className="entry-msg ok";
 }
 if(!goToDayFromHash(true))selectDay(1,false);
