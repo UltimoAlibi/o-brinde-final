@@ -125,6 +125,10 @@ figure{margin:0}
 .frame{border:1.5px solid var(--ink);border-radius:10px;padding:16px;background:var(--paper);margin:12px 0}
 .frame .rec{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--bad);font-weight:600;letter-spacing:.1em}
 .frame .ts{font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:600;color:var(--cobalt)}
+.qr video{display:block;width:100%;aspect-ratio:16/9;background:#000;border:1.5px solid var(--ink);border-radius:10px;margin:8px 0 12px}
+.qr .video-label{font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--wine);font-weight:600;margin:16px 0 0}
+.qr .video-label:first-of-type{margin-top:4px}
+.qr .video-note{font-size:.9rem;color:var(--muted)}
 .quiz{padding:24px 28px}
 .quiz .kind{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);font-weight:600}
 .quiz h4{font-family:"Libre Caslon Text",serif;font-size:1.3rem;margin:8px 0 14px;line-height:1.3}
@@ -367,8 +371,11 @@ var WEEKS=[
 
 var DAYS=[
 {n:1,title:"O convite e a carta do delegado",env:"Convite de casamento de Marina e Rafael + carta do “delegado” apresentando o caso e as regras.",
- qrKind:"QR Code · Áudio de boas-vindas",qrTitle:"“Detetive, o caso é seu.”",
- qr:["<p>Transcrição do áudio de abertura do arquivo:</p>"],
+ qrKind:"QR Code · Vídeo de abertura + áudio de boas-vindas",qrTitle:"“Detetive, o caso é seu.”",
+ qr:["<p class='video-label'>Reconstrução da cena · Abertura do caso</p>",
+     "<video controls preload='metadata' playsinline src='reconstrucao-cena.mp4' aria-label='Vídeo de reconstrução da cena: a mesa dos pais, a única taça azul tombando e o vinho se espalhando pela toalha, com os convidados brindando desfocados ao fundo'></video>",
+     "<p class='video-note'>A pista continua no papel: a reconstrução só mostra a cena se mexendo — a mesa dos pais, a taça azul tombando, o brinde ao fundo — sem entregar nada além do que a peça impressa do envelope já diz. Quem não escanear nada continua resolvendo só no papel.</p>",
+     "<p>Transcrição do áudio de abertura do arquivo:</p>"],
  quote:"Sábado, 23h47. A cerimonialista encontrou Eduardo Vasques caído na adega, ao lado de uma garrafeira quebrada. A festa da filha ainda tocava no salão. À primeira vista, mal súbito e queda. Mas a faca do bolo sumiu, há um hematoma na têmpora, um cheiro amargo no resíduo da taça — e seis pessoas mentiram sobre onde estavam entre 22h55 e 23h20.",
  qrMeta:"Arquivo do detetive aberto · 25 envelopes · um por dia",
  q:"Quem é a vítima e onde foi encontrada?",
@@ -391,9 +398,14 @@ var DAYS=[
  hints:["Só dois pontos do mapa têm o selo de câmera.","Um é onde os fumantes ficavam; o outro, onde a noiva se arrumou.","Jardim e camarim da noiva não têm câmera."]},
 
 {n:3,title:"Beatriz e Rafael",env:"Fichas de Beatriz Vasques (59, esposa) e Rafael Duarte (31, noivo), com fotos.",
- qrKind:"QR Code · Áudio de interrogatório",qrTitle:"Os dois primeiros depoimentos",
- qr:["<p><b>Beatriz:</b> “Eu não saí da mesa entre 22h55 e 23h20. Fiquei sentada ao lado da taça dele a noite inteira.”</p>",
-     "<p><b>Rafael:</b> “Eu não falei com meu sogro na festa. Cumprimentei o pessoal perto da mesa dos pais umas 23h02 e voltei pra pista.”</p>"],
+ qrKind:"QR Code · Vídeo de interrogatório",qrTitle:"Os dois primeiros depoimentos",
+ qr:["<p class='video-label'>Interrogatório · Beatriz Vasques</p>",
+     "<video controls preload='metadata' playsinline src='interrogatorio-beatriz.mp4' aria-label='Vídeo do interrogatório de Beatriz Vasques, esposa de Eduardo, falando o próprio álibi'></video>",
+     "<p><b>Beatriz:</b> “Eu não saí da mesa entre 22h55 e 23h20. Fiquei sentada ao lado da taça dele a noite inteira.”</p>",
+     "<p class='video-label'>Interrogatório · Rafael Duarte</p>",
+     "<video controls preload='metadata' playsinline src='interrogatorio-rafael.mp4' aria-label='Vídeo do interrogatório de Rafael Duarte, o noivo, falando o próprio álibi'></video>",
+     "<p><b>Rafael:</b> “Eu não falei com meu sogro na festa. Cumprimentei o pessoal perto da mesa dos pais umas 23h02 e voltei pra pista.”</p>",
+     "<p class='video-note'>A pista continua no papel: a transcrição dos depoimentos segue aqui na página e na peça impressa do envelope — o vídeo só mostra o rosto e a voz de quem depõe, sem entregar nada além do que o papel já diz.</p>"],
  quote:"Todo mundo sabia: naquela taça azul, só o Eduardo bebia. Ele não misturava o remédio do coração com champanhe.",
  qrMeta:"Fichas arquivadas no arquivo do detetive",
  q:"O que Eduardo recusava beber, e por quê?",
@@ -425,8 +437,14 @@ var DAYS=[
  hints:["Olhe os punhos das camisas, não os rostos.","As abotoaduras são de ônix e têm uma inicial gravada.","É o Dr. André Lemos — abotoaduras de ônix com a inicial “L”."]},
 
 {n:6,title:"Clara e Tiago",env:"Fichas de Clara Mendonça (30, madrinha e ex do noivo) e Tiago Vasques (34, filho) + bilhete anônimo do camarim.",
- qrKind:"QR Code · Áudio de interrogatório",qrTitle:"Clara Mendonça depõe",
- qr:["<p><b>Clara:</b> “Cheguei às 19h30, com os convidados. Namorei o Rafael por quatro anos, sim. Foi o Eduardo quem forçou o fim — e fez questão de me convidar ‘para mostrar que passou’.”</p>"],
+ qrKind:"QR Code · Vídeo de interrogatório",qrTitle:"Clara e Tiago depõem",
+ qr:["<p class='video-label'>Interrogatório · Clara Mendonça</p>",
+     "<video controls preload='metadata' playsinline src='interrogatorio-clara.mp4' aria-label='Vídeo do interrogatório de Clara Mendonça, madrinha e ex-namorada do noivo, falando o próprio álibi'></video>",
+     "<p><b>Clara:</b> “Cheguei às 19h30, com os convidados. Namorei o Rafael por quatro anos, sim. Foi o Eduardo quem forçou o fim — e fez questão de me convidar ‘para mostrar que passou’.”</p>",
+     "<p class='video-label'>Interrogatório · Tiago Vasques</p>",
+     "<video controls preload='metadata' playsinline src='interrogatorio-tiago.mp4' aria-label='Vídeo do interrogatório de Tiago Vasques, filho de Eduardo, falando o próprio álibi'></video>",
+     "<p><b>Tiago:</b> “Estava no estacionamento, respirando.”</p>",
+     "<p class='video-note'>A pista continua no papel: a transcrição dos depoimentos segue aqui na página e na peça impressa do envelope — o vídeo só mostra o rosto e a voz de quem depõe, sem entregar nada além do que o papel já diz.</p>"],
  quote:"Ele ainda te ama? — bilhete anônimo achado no camarim da noiva, ao lado de um brinco perdido.",
  qrMeta:"Bilhete e brinco recolhidos no camarim",
  q:"De quem é o brinco achado no camarim?",
@@ -436,9 +454,14 @@ var DAYS=[
  hints:["Quem tinha um recado para deixar no camarim da noiva?","A ex-namorada do noivo circulou livre pela festa.","O brinco é de Clara Mendonça."]},
 
 {n:7,title:"Sônia e André",env:"Fichas de Sônia Ribeiro (45, cerimonialista) e Dr. André Lemos (58, padrinho e sócio) + contrato da cerimonialista com valor retido.",
- qrKind:"QR Code · Áudio de interrogatório",qrTitle:"Sônia Ribeiro depõe",
- qr:["<p><b>Sônia:</b> “Eu nunca deixei o salão. O senhor Eduardo reteve 40% do meu pagamento e ameaçou acabar com o meu nome se a festa atrasasse. Mas eu estava trabalhando, não matando ninguém.”</p>",
-     "<p><b>André:</b> “Dancei com minha esposa das 23h00 às 23h20, longe da mesa dos pais. Eduardo e eu discutimos na véspera, sobre números da clínica. Só isso.”</p>"],
+ qrKind:"QR Code · Vídeo de interrogatório",qrTitle:"Sônia e André depõem",
+ qr:["<p class='video-label'>Interrogatório · Sônia Ribeiro</p>",
+     "<video controls preload='metadata' playsinline src='interrogatorio-sonia.mp4' aria-label='Vídeo do interrogatório de Sônia Ribeiro, a cerimonialista, falando o próprio álibi'></video>",
+     "<p><b>Sônia:</b> “Eu nunca deixei o salão. O senhor Eduardo reteve 40% do meu pagamento e ameaçou acabar com o meu nome se a festa atrasasse. Mas eu estava trabalhando, não matando ninguém.”</p>",
+     "<p class='video-label'>Interrogatório · Dr. André Lemos</p>",
+     "<video controls preload='metadata' playsinline src='interrogatorio-andre.mp4' aria-label='Vídeo do interrogatório do Dr. André Lemos, padrinho e sócio de Eduardo, falando o próprio álibi'></video>",
+     "<p><b>André:</b> “Dancei com minha esposa das 23h00 às 23h20, longe da mesa dos pais. Eduardo e eu discutimos na véspera, sobre números da clínica. Só isso.”</p>",
+     "<p class='video-note'>A pista continua no papel: a transcrição dos depoimentos segue aqui na página e na peça impressa do envelope — o vídeo só mostra o rosto e a voz de quem depõe, sem entregar nada além do que o papel já diz.</p>"],
  qrMeta:"Contrato: 40% do valor retido por Eduardo",
  q:"Quem tinha a chave de todos os ambientes da festa?",
  opts:["Beatriz Vasques","Sônia Ribeiro, a cerimonialista","Dr. André Lemos","Clara Mendonça"],a:1,
@@ -514,7 +537,9 @@ var DAYS=[
 
 {n:14,title:"A câmera do corredor da adega",env:"Frames impressos da câmera do corredor da adega, com carimbos de horário.",
  qrKind:"QR Code · Vídeo da câmera do corredor",qrTitle:"22h30 e 23h12 — duas passagens",
- qr:["<div class='frame'><span class='rec'>● REC · CORREDOR DA ADEGA</span><div class='ts'>22:30</div><p>Sônia entra na adega e sai com caixas de lembrancinha.</p></div>",
+ qr:["<video controls preload='metadata' playsinline src='camera-adega.mp4' aria-label='Vídeo da câmera de segurança da adega: figura de terno entra de costas, sem mostrar o rosto'></video>",
+     "<p class='video-note'>Registro da câmera da adega, em preto e branco. A pista continua no papel: os frames impressos do envelope trazem os horários e o que reparar — o vídeo só mostra a cena se mexendo, sem entregar nada além do que a peça já diz.</p>",
+     "<div class='frame'><span class='rec'>● REC · CORREDOR DA ADEGA</span><div class='ts'>22:30</div><p>Sônia entra na adega e sai com caixas de lembrancinha.</p></div>",
      "<div class='frame'><span class='rec'>● REC · CORREDOR DA ADEGA</span><div class='ts'>23:12</div><p>Um homem de smoking sai da adega — antes de Eduardo entrar. Rosto borrado. O punho da camisa aparece por um instante.</p></div>"],
  qrMeta:"Eduardo só entra na adega às 23h22",
  q:"Quantos homens de smoking saíram da adega às 23h12?",
@@ -613,8 +638,12 @@ var DAYS=[
  hints:["Ele repete a mesma história do Dia 7.","É o álibi que o relógio do DJ desmentiu.","Dançando com a esposa — segundo ele."]},
 
 {n:23,title:"A abotoadura “L”",env:"Foto da abotoadura apreendida na adega + e-mail agendado de Eduardo para a auditoria.",
- qrKind:"QR Code · Comparador de provas",qrTitle:"Três peças, um punho",
- qr:["<p>Compare lado a lado: a abotoadura de ônix com a inicial <b>“L”</b>, achada atrás da garrafeira da adega; o punho do homem de smoking na câmera das 23h12; e a foto oficial dos padrinhos do Dia 5.</p>"],
+ qrKind:"QR Code · Vídeo da mensagem de Eduardo + comparador de provas",qrTitle:"“Segunda eu resolvo.”",
+ qr:["<p class='video-label'>Mensagem de voz · Eduardo Vasques</p>",
+     "<video controls preload='metadata' playsinline src='eduardo-mensagem.mp4' aria-label='Vídeo de Eduardo Vasques, senhor de 62 anos, gravando a mensagem de voz para André na noite do casamento'></video>",
+     "<p><b>Eduardo:</b> “André, eu vi os números da clínica. Segunda-feira eu apresento tudo pro conselho.”</p>",
+     "<p class='video-note'>A pista continua no papel: a transcrição da mensagem e o e-mail agendado seguem aqui na página e na peça impressa do envelope — o vídeo só mostra Eduardo gravando a mensagem, sem entregar nada além do que o papel já diz.</p>",
+     "<p>Compare lado a lado: a abotoadura de ônix com a inicial <b>“L”</b>, achada atrás da garrafeira da adega; o punho do homem de smoking na câmera das 23h12; e a foto oficial dos padrinhos do Dia 5.</p>"],
  quote:"À auditoria externa: na segunda-feira entrego as provas do desvio na clínica. Só contei a uma pessoa. — Eduardo, e-mail agendado, nunca enviado",
  qrMeta:"Mensagem no celular: “segunda eu resolvo”",
  q:"De quem é a abotoadura achada na adega?",
